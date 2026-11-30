@@ -1,3 +1,4 @@
+import { isPublishedTimeFree, publishedDay } from "./publishedDay";
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 
@@ -80,7 +81,10 @@ export function MeetingDetails() {
 export function WhatsAppForm({ date }: { date: string }) {
   const [error, setError] = useState(""),
     [link, setLink] = useState("");
-  useEffect(() => { setLink(""); setError(""); }, [date]);
+  useEffect(() => {
+    setLink("");
+    setError("");
+  }, [date]);
   return (
     <form
       onChange={() => {
@@ -97,6 +101,12 @@ export function WhatsAppForm({ date }: { date: string }) {
           setError("Choose a future date and time in India.");
           return;
         }
+        if (!isPublishedTimeFree(start, Number(fields.get("duration")))) {
+          setError(
+            "That meeting overlaps personal work. Choose a time and duration within a free period.",
+          );
+          return;
+        }
         const url = whatsappRequest(
           fields,
           start,
@@ -106,6 +116,22 @@ export function WhatsAppForm({ date }: { date: string }) {
         window.location.assign(url);
       }}
     >
+      <p>
+        <strong>Free time (IST)</strong> ·{" "}
+        {publishedDay(date)
+          .free.map((i) => {
+            const format = (ms: number) =>
+              DateTime.fromMillis(ms, { zone: "Asia/Kolkata" }).toFormat(
+                "HH:mm",
+              );
+            return i.end - i.start === 86400000
+              ? "All day"
+              : format(i.start) +
+                  "–" +
+                  (format(i.end) === "00:00" ? "24:00" : format(i.end));
+          })
+          .join(", ")}
+      </p>
       <div className="group">
         <label>
           Preferred time (IST)

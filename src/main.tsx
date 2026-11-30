@@ -1,3 +1,4 @@
+import { publishedDay } from "./publishedDay";
 import { WhatsAppForm, MeetingDetails, whatsappRequest } from "./meeting";
 import { canonical, metadata, pages, type Page } from "./seo";
 import React, { useEffect, useState } from "react";
@@ -11,7 +12,6 @@ import {
 } from "react-router-dom";
 import { DateTime } from "luxon";
 import {
-  CalendarDays,
   Clock3,
   ChevronLeft,
   ChevronRight,
@@ -110,14 +110,19 @@ function App() {
   }, [first, value, duration, path]);
   const change = (d: string, v = view) =>
     setQ({ date: d < today.toISODate()! ? today.toISODate()! : d, view: v });
-  const selected = data?.days.find((x: any) => x.date === value),
+  const selected = ready
+      ? data?.days.find((x: any) => x.date === value)
+      : publishedDay(value),
     profile = data?.profile,
     items = selected
       ? [
           ...selected.events,
           ...selected.free.map((i: any) => ({
             ...i,
-            title: "Available",
+            title:
+              !ready && i.end - i.start === 86400000
+                ? "Free all day"
+                : "Free time",
             free: true,
           })),
         ].sort((a, b) => a.start - b.start)
@@ -157,14 +162,7 @@ function App() {
         url: canonical(route),
       });
   }, [path]);
-  const setup = !ready ? (
-    <div className="notice">
-      <CalendarDays size={24} />
-      <div>
-        <strong>No schedule published for this date.</strong>
-      </div>
-    </div>
-  ) : error ? (
+  const setup = error ? (
     <div role="alert" className="notice">
       {error}
       <button onClick={() => reload(refresh + 1)}>Retry</button>
@@ -451,7 +449,10 @@ function App() {
                     {items.map((i, k) => (
                       <article className={i.end <= now ? "past" : ""} key={k}>
                         <time>
-                          {clock(i.start)} – {clock(i.end)}
+                          {clock(i.start)} –{" "}
+                          {i.end === +date.plus({ days: 1 })
+                            ? "24:00"
+                            : clock(i.end)}
                         </time>
                         <div>
                           <strong>{i.title}</strong>

@@ -1,8 +1,8 @@
+import { canonical, metadata, pages, type Page } from "./seo";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
-  HashRouter,
   NavLink,
   Link,
   useLocation,
@@ -24,7 +24,7 @@ import { call, ready, ics } from "./api";
 import { Admin } from "./owner";
 import "./style.css";
 function App() {
-  const path = useLocation().pathname,
+  const path = useLocation().pathname.replace(/\/+$/, "") || "/",
     [q, setQ] = useSearchParams(),
     [now, tick] = useState(Date.now()),
     [dark, theme] = useState(localStorage.theme === "dark"),
@@ -108,13 +108,42 @@ function App() {
         )
         .toISODate()!,
     );
+  useEffect(() => {
+    const route = Object.hasOwn(pages, path) ? (path as Page) : "/";
+    document.title = pages[route].title;
+    for (const [key, value] of Object.entries(metadata(route))) {
+      const i = key.indexOf(":");
+      document
+        .querySelector(
+          "meta[" + key.slice(0, i) + '="' + key.slice(i + 1) + '"]',
+        )
+        ?.setAttribute("content", value);
+    }
+    document
+      .querySelector('link[rel="canonical"]')
+      ?.setAttribute("href", canonical(route));
+    const schema = document.querySelector('script[type="application/ld+json"]');
+    if (schema)
+      schema.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": route === "/" ? "WebSite" : "WebPage",
+        name: pages[route].title,
+        url: canonical(route),
+      });
+  }, [path]);
   const setup = !ready ? (
     <div className="notice">
       <CalendarDays size={24} />
       <div>
-        <strong>{path === "/meet" ? "Meeting requests are closed" : "No schedule published"}</strong>
+        <strong>
+          {path === "/meet"
+            ? "Meeting requests are closed"
+            : "No schedule published"}
+        </strong>
         <p>
-          {path === "/meet" ? "Check back here when Reshwanth opens appointments." : "You can browse dates. Availability will appear here once the timetable is published."}
+          {path === "/meet"
+            ? "Check back here when Reshwanth opens appointments."
+            : "You can browse dates. Availability will appear here once the timetable is published."}
         </p>
       </div>
     </div>
@@ -131,7 +160,7 @@ function App() {
       <header>
         <Link className="brand" to="/">
           <b>R</b>
-          {profile?.name || "Reshwanth"}
+          Reshwanth Schedule
         </Link>
         <nav>
           {[
@@ -176,7 +205,15 @@ function App() {
           </div>
           {path === "/about" ? (
             <section>
-              {ready ? setup : <><h2>Personal timetable</h2><p>Browse Reshwanth’s schedule by day, week or month.</p><Link to="/calendar">Explore the calendar</Link></>}
+              {ready ? (
+                setup
+              ) : (
+                <>
+                  <h2>Personal timetable</h2>
+                  <p>Browse Reshwanth’s schedule by day, week or month.</p>
+                  <Link to="/calendar">Explore the calendar</Link>
+                </>
+              )}
               {profile && (
                 <>
                   {profile.photo && (
@@ -464,11 +501,13 @@ function App() {
     </>
   );
 }
-const Router = import.meta.env.MODE === "pages" ? HashRouter : BrowserRouter;
+// Preserve shared URLs from the initial hash-routed release.
+if (/^#\/(calendar|meet|about|admin)?(\?|$)/.test(location.hash))
+  history.replaceState(null, "", location.hash.slice(1));
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Router>
+    <BrowserRouter>
       <App />
-    </Router>
+    </BrowserRouter>
   </React.StrictMode>,
 );

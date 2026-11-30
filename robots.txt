@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://reshh.damayanticrest.online/sitemap.xml

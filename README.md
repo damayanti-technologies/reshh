@@ -13,6 +13,10 @@ A personal timetable, calendar, meeting-request portal and editable public profi
 - tests contains interval tests and a Firestore emulator integration suite.
 - AI_SCHEDULE_WORKFLOW.md, schedule.schema.json and examples/ document reviewed imports and authenticated agent access.
 
+## Homepage intro
+
+Place the original logo at `src/assets/schedule-logo.png` or use the same basename with a WebP or JPEG extension. Set `VITE_SITE_INTRO` before building. The default `session` plays once per tab session. Use `off` to disable the intro or `always` to play on every direct homepage load. Reduced-motion preferences and direct links to calendar dates bypass the intro.
+
 ## Firebase and deployment
 
 1. Install Node 22 and firebase-tools. Run npm ci and npm --prefix functions ci.

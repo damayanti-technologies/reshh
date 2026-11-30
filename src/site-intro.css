@@ -1,0 +1,220 @@
+.site-intro {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 0;
+  background: #fdfbf9;
+  color: #311d51;
+  color-scheme: light;
+}
+
+.site-intro[open] {
+  display: grid;
+  place-items: center;
+  animation: site-intro-fade var(--site-intro-duration) both;
+}
+
+.site-intro::backdrop {
+  background: transparent;
+}
+
+.site-intro__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse min(74vw, 33rem) min(56vh, 23rem) at center,
+    #e5d4fa 0%,
+    #f3eafa 56%,
+    transparent 100%
+  );
+  animation: site-intro-glow 2.7s cubic-bezier(0.18, 0.65, 0.24, 1) both;
+}
+
+.site-intro__stage {
+  --logo-size: clamp(6rem, 23vmin, 11.5rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(90vw, 27.5rem, 100svh);
+  aspect-ratio: 11 / 8;
+}
+
+.site-intro__orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+  animation: site-intro-orbit-settle 1.12s 1.34s ease-out both;
+}
+
+.site-intro__orbit path {
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 2px #9d6be66b);
+  animation: site-intro-orbit-draw 1.38s 0.48s cubic-bezier(0.36, 0.05, 0.22, 1)
+    both;
+}
+
+.site-intro__mark {
+  position: relative;
+  grid-area: 1 / 1;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  filter: drop-shadow(0 12px 14px #44216726);
+  animation: site-intro-mark 0.94s 1.07s cubic-bezier(0.2, 0.74, 0.23, 1) both;
+}
+
+.site-intro__mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.site-intro__sweep {
+  position: absolute;
+  inset: 0;
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+  background: linear-gradient(
+      112deg,
+      transparent 42%,
+      #fff8 50%,
+      transparent 58%
+    )
+    100% 0 / 300% 100%;
+  animation: site-intro-sweep 0.88s 1.95s ease-in-out both;
+}
+
+.site-intro__title {
+  position: absolute;
+  top: calc(50% + var(--logo-size) / 2 + clamp(0.85rem, 3.5vmin, 1.65rem));
+  margin: 0;
+  white-space: nowrap;
+  font:
+    400 clamp(1.35rem, 5vw, 2.15rem) / 1.2 Georgia,
+    serif;
+  letter-spacing: 0.025em;
+  animation: site-intro-title 0.65s 2.32s cubic-bezier(0.2, 0.74, 0.23, 1) both;
+}
+
+.site-intro button.site-intro__skip {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 44px;
+  border: 0;
+  padding: 0.5rem 0.8rem;
+  background: transparent;
+  color: #624d79;
+  font-size: 0.875rem;
+  text-underline-offset: 0.2em;
+}
+
+.site-intro__skip:hover {
+  text-decoration: underline;
+}
+
+@keyframes site-intro-glow {
+  from {
+    opacity: 0;
+    transform: translate(-1.6%, 1.2%) scale(0.62);
+  }
+  to {
+    opacity: 0.78;
+    transform: translate(1%, -0.8%) scale(1.16);
+  }
+}
+
+@keyframes site-intro-orbit-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  16% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes site-intro-orbit-settle {
+  from {
+    opacity: 1;
+    transform: rotate(-4deg);
+  }
+  to {
+    opacity: 0.54;
+    transform: rotate(0);
+  }
+}
+
+@keyframes site-intro-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes site-intro-sweep {
+  0% {
+    opacity: 0;
+    background-position-x: 100%;
+  }
+  40%,
+  65% {
+    opacity: 0.33;
+  }
+  100% {
+    opacity: 0;
+    background-position-x: 0%;
+  }
+}
+
+@keyframes site-intro-title {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes site-intro-fade {
+  0%,
+  87% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-intro[open] {
+    display: none;
+  }
+}
+
+.site-intro button.site-intro__skip:focus-visible {
+  outline: 2px solid #865ebd;
+  outline-offset: 1px;
+}

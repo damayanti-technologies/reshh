@@ -1,6 +1,7 @@
 import { publishedDay } from "./publishedDay";
 import { WhatsAppForm, MeetingDetails, whatsappRequest } from "./meeting";
-import { canonical, metadata, pages, type Page } from "./seo";
+import { canonical, metadata, pages, siteName, type Page } from "./seo";
+import { SiteIntro, type IntroMode } from "./SiteIntro";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -23,6 +24,19 @@ import {
 import { call, ready, ics } from "./api";
 import { Admin } from "./owner";
 import "./style.css";
+const [introLogo] = Object.values(
+  import.meta.glob<string>("./assets/schedule-logo.{png,webp,jpg,jpeg}", {
+    eager: true,
+    query: "?url&no-inline",
+    import: "default",
+  }),
+);
+const introSetting = import.meta.env.VITE_SITE_INTRO;
+const introMode: IntroMode =
+  introSetting === "off" || introSetting === "always"
+    ? introSetting
+    : "session";
+
 function App() {
   const path = useLocation().pathname.replace(/\/+$/, "") || "/",
     [q, setQ] = useSearchParams(),
@@ -167,6 +181,14 @@ function App() {
   ) : null;
   return (
     <>
+      {introLogo && (
+        <SiteIntro
+          logoUrl={introLogo}
+          title={siteName}
+          eligible={path === "/" && q.size === 0}
+          mode={introMode}
+        />
+      )}
       <header>
         <Link className="brand" to="/">
           <b>R</b>

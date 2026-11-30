@@ -1,0 +1,473 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BrowserRouter,
+  NavLink,
+  Link,
+  useLocation,
+  useSearchParams,
+} from "react-router-dom";
+import { DateTime } from "luxon";
+import {
+  CalendarDays,
+  Clock3,
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  Sun,
+  MapPin,
+  CalendarPlus,
+  Globe2,
+} from "lucide-react";
+import { call, ready, ics } from "./api";
+import { Admin } from "./owner";
+import "./style.css";
+function App() {
+  const path = useLocation().pathname,
+    [q, setQ] = useSearchParams(),
+    [now, tick] = useState(Date.now()),
+    [dark, theme] = useState(localStorage.theme === "dark"),
+    [data, setData] = useState<any>(),
+    [error, err] = useState(""),
+    [refresh, reload] = useState(0),
+    [duration, setDuration] = useState(0),
+    [local, localize] = useState(false),
+    [slot, select] = useState(0),
+    [receipt, confirm] = useState(""),
+    [sending, send] = useState(false),
+    [submitError, setSubmitError] = useState("");
+  const tz = data?.timezone || "Asia/Kolkata",
+    today = DateTime.fromMillis(now, { zone: tz }),
+    day = DateTime.fromISO(q.get("date") || today.toISODate()!, { zone: tz }),
+    date = day.isValid ? day : today,
+    view = path === "/calendar" ? q.get("view") || "month" : "day",
+    start =
+      view === "month"
+        ? date.startOf("month").startOf("week")
+        : view === "week"
+          ? date.startOf("week")
+          : date.startOf("day"),
+    days = view === "month" ? 42 : view === "week" ? 7 : 1;
+  const value = date.toISODate()!,
+    first = start.toISODate()!,
+    clock = (n: number) =>
+      DateTime.fromMillis(n, {
+        zone: local ? Intl.DateTimeFormat().resolvedOptions().timeZone : tz,
+      }).toFormat("HH:mm");
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.theme = dark ? "dark" : "light";
+  }, [dark]);
+  const [loading, load] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setSubmitError("");
+    err("");
+    if (!ready || path.startsWith("/admin")) return;
+    load(true);
+    call("calendar", { date: first, days, ...(duration ? { duration } : {}) })
+      .then((v) => {
+        if (active) setData(v);
+      })
+      .catch((e) => active && err(e.message))
+      .finally(() => active && load(false));
+    return () => {
+      active = false;
+    };
+  }, [first, days, duration, refresh, path, Math.floor(now / 60000)]);
+  useEffect(() => {
+    select(0);
+  }, [first, value, duration, path]);
+  const change = (d: string, v = view) => setQ({ date: d, view: v });
+  const selected = data?.days.find((x: any) => x.date === value),
+    profile = data?.profile,
+    items = selected
+      ? [
+          ...selected.events,
+          ...selected.free.map((i: any) => ({
+            ...i,
+            title: "Available",
+            free: true,
+          })),
+        ].sort((a, b) => a.start - b.start)
+      : [];
+  const nav = (n: number) =>
+    change(
+      date
+        .plus(
+          view === "month"
+            ? { months: n }
+            : view === "week"
+              ? { weeks: n }
+              : { days: n },
+        )
+        .toISODate()!,
+    );
+  const setup = !ready ? (
+    <div className="notice">
+      <CalendarDays size={24} />
+      <div>
+        <strong>Schedule connection pending</strong>
+        <p>
+          The owner can connect Firebase to publish availability and open
+          meeting requests.
+        </p>
+      </div>
+    </div>
+  ) : error ? (
+    <div role="alert" className="notice">
+      {error}
+      <button onClick={() => reload(refresh + 1)}>Retry</button>
+    </div>
+  ) : loading ? (
+    <p className="skeleton">Loading schedule…</p>
+  ) : null;
+  return (
+    <>
+      <header>
+        <Link className="brand" to="/">
+          <b>R</b>
+          {profile?.name || "Reshwanth"}
+        </Link>
+        <nav>
+          {[
+            ["/", "Home"],
+            ["/calendar", "Calendar"],
+            ["/meet", "Meet"],
+            ["/about", "About"],
+          ].map(([p, n]) => (
+            <NavLink key={p} to={p} end>
+              {n}
+            </NavLink>
+          ))}
+        </nav>
+        <button aria-label="Switch theme" onClick={() => theme(!dark)}>
+          {dark ? <Sun /> : <Moon />}
+        </button>
+      </header>
+      {path.startsWith("/admin") ? (
+        <Admin />
+      ) : (
+        <main>
+          <div className="intro">
+            <div>
+              <small>
+                <span className="dot" />
+                {today.toFormat("cccc, d LLLL yyyy")}
+              </small>
+              <h1>
+                {path === "/about"
+                  ? "About " + (profile?.name || "Reshwanth")
+                  : path === "/meet"
+                    ? "Request a meeting"
+                    : path === "/calendar"
+                      ? "Calendar"
+                      : "Daily schedule"}
+              </h1>
+            </div>
+            <span className="clock">
+              <Clock3 size={17} />
+              {today.toFormat("HH:mm")} · {tz}
+            </span>
+          </div>
+          {path === "/about" ? (
+            <section>
+              {setup}
+              {profile && (
+                <>
+                  {profile.photo && (
+                    <img className="avatar" src={profile.photo} alt="" />
+                  )}
+                  <h2>{profile.headline || profile.name}</h2>
+                  <p>{profile.bio}</p>
+                  <p>{profile.about}</p>
+                  <p>{profile.contact}</p>
+                  {profile.links.map((l: any) => (
+                    <a key={l.url} href={l.url}>
+                      {l.label}{" "}
+                    </a>
+                  ))}
+                  {profile.projects.map((p: any) => (
+                    <article key={p.title}>
+                      {p.image && (
+                        <img className="avatar" src={p.image} alt="" />
+                      )}
+                      <small>{p.category}</small>
+                      <h3>
+                        <a href={p.url}>{p.title}</a>
+                      </h3>
+                      <p>{p.description}</p>
+                    </article>
+                  ))}
+                </>
+              )}
+            </section>
+          ) : (
+            <div className="layout">
+              <section>
+                <div className="row">
+                  <h2>{date.toFormat("LLLL yyyy")}</h2>
+                  <div className="group">
+                    <button aria-label="Previous" onClick={() => nav(-1)}>
+                      <ChevronLeft />
+                    </button>
+                    <button onClick={() => change(today.toISODate()!)}>
+                      Today
+                    </button>
+                    <button aria-label="Next" onClick={() => nav(1)}>
+                      <ChevronRight />
+                    </button>
+                  </div>
+                </div>
+                {path === "/calendar" && (
+                  <div className="group">
+                    {["day", "week", "month"].map((v) => (
+                      <button
+                        className={v === view ? "selected" : ""}
+                        key={v}
+                        onClick={() => change(value, v)}
+                      >
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="grid7">
+                  {Array.from({ length: view === "month" ? 42 : 7 }, (_, i) => {
+                    const t = (
+                        view === "month" ? start : date.startOf("week")
+                      ).plus({ days: i }),
+                      d = t.toISODate()!;
+                    return (
+                      <button
+                        className={d === value ? "selected" : ""}
+                        key={d}
+                        onClick={() => change(d)}
+                      >
+                        <small>{t.toFormat("ccc")}</small>
+                        {t.day}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="row">
+                  <h3>
+                    {path === "/meet"
+                      ? "Available times"
+                      : date.toFormat("cccc, d LLLL")}
+                  </h3>
+                  <input
+                    aria-label="Choose date"
+                    type="date"
+                    value={value}
+                    onChange={(e) => e.target.value && change(e.target.value)}
+                  />
+                </div>
+                {setup}
+                {path === "/meet" ? (
+                  <>
+                    {receipt ? (
+                      <div role="status" className="notice">
+                        Request received. Your pending booking reference is{" "}
+                        {receipt}.{" "}
+                        <button onClick={() => confirm("")}>New request</button>
+                      </div>
+                    ) : (
+                      selected &&
+                      ready &&
+                      !loading &&
+                      !error && (
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            const form = Object.fromEntries(
+                              new FormData(e.currentTarget),
+                            );
+                            send(true);
+                            setSubmitError("");
+                            try {
+                              const r = await call("request", {
+                                booking: {
+                                  ...form,
+                                  start: slot,
+                                  duration: duration || data.durations[0],
+                                },
+                              });
+                              confirm(r.id);
+                              reload(refresh + 1);
+                            } catch (x) {
+                              setSubmitError((x as Error).message);
+                            } finally {
+                              send(false);
+                            }
+                          }}
+                        >
+                          <label>
+                            Duration
+                            <select
+                              value={duration || data.durations[0]}
+                              onChange={(e) => setDuration(+e.target.value)}
+                            >
+                              {data.durations.map((d: number) => (
+                                <option value={d} key={d}>
+                                  {d} minutes
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="slots">
+                            {selected.slots.map((n: number) => (
+                              <button
+                                type="button"
+                                key={n}
+                                className={slot === n ? "selected" : ""}
+                                onClick={() => select(n)}
+                              >
+                                {clock(n)}
+                              </button>
+                            ))}
+                          </div>
+                          {!selected.slots.length && (
+                            <p>No appointment slots on this date.</p>
+                          )}
+                          {slot > 0 && (
+                            <>
+                              {[
+                                "name",
+                                "email",
+                                "organization",
+                                "purpose",
+                                "message",
+                              ].map((k, i) => (
+                                <label key={k}>
+                                  {
+                                    [
+                                      "Full name",
+                                      "Email",
+                                      "Organization (optional)",
+                                      "Meeting purpose",
+                                      "Additional message (optional)",
+                                    ][i]
+                                  }
+                                  <input
+                                    name={k}
+                                    type={k === "email" ? "email" : "text"}
+                                    required={[0, 1, 3].includes(i)}
+                                  />
+                                </label>
+                              ))}
+                              <label>
+                                Meeting format
+                                <select name="format">
+                                  {["Online", "In-person", "Other"].map((f) => (
+                                    <option key={f}>{f}</option>
+                                  ))}
+                                </select>
+                              </label>
+                              <button className="primary" disabled={sending}>
+                                Submit meeting request
+                              </button>
+                            </>
+                          )}
+                          {submitError && <p role="alert">{submitError}</p>}
+                        </form>
+                      )
+                    )}
+                  </>
+                ) : (
+                  !setup && (
+                    <>
+                      {items.length === 0 && (
+                        <p>
+                          No published events or available periods for this
+                          date.
+                        </p>
+                      )}
+                      {items.map((i, k) => (
+                        <article className={i.end <= now ? "past" : ""} key={k}>
+                          <time>
+                            {clock(i.start)} – {clock(i.end)}
+                          </time>
+                          <div>
+                            <strong>{i.title}</strong>
+                            {i.start <= now && now < i.end && (
+                              <small className="live">Now · {clock(now)}</small>
+                            )}
+                            <small>{i.category}</small>
+                            {i.description && <p>{i.description}</p>}
+                            {i.location && (
+                              <p>
+                                <MapPin size={14} /> {i.location}
+                              </p>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                      {selected?.events.length > 0 && (
+                        <button onClick={() => ics(selected.events)}>
+                          Export day (.ics)
+                        </button>
+                      )}
+                    </>
+                  )
+                )}
+              </section>
+              <aside>
+                <section className="meeting">
+                  <CalendarPlus size={32} />
+                  <h2>Meet with {profile?.name || "Reshwanth"}</h2>
+                  <p>
+                    Choose an available time and send a meeting request for
+                    approval.
+                  </p>
+                  <Link className="primary" to={"/meet?date=" + value}>
+                    Request a meeting
+                  </Link>
+                </section>
+                <section>
+                  <h3>
+                    <Globe2 size={18} /> Time display
+                  </h3>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={local}
+                      onChange={(e) => localize(e.target.checked)}
+                    />{" "}
+                    Use my local timezone
+                  </label>
+                  <small>
+                    {local
+                      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+                      : tz}
+                  </small>
+                  {selected && selected.date === today.toISODate() && (
+                    <p>
+                      {selected.free.some(
+                        (i: any) => i.start <= now && now < i.end,
+                      )
+                        ? "Currently available"
+                        : "Currently unavailable"}
+                    </p>
+                  )}
+                  <Link to="/calendar">Open full calendar</Link>
+                </section>
+              </aside>
+            </div>
+          )}
+        </main>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>,
+);

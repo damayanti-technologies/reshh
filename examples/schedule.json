@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "timezone": "Asia/Kolkata",
+  "events": [
+    {
+      "id": "sample-study",
+      "title": "Study session",
+      "start": "2027-01-04T10:00:00+05:30",
+      "end": "2027-01-04T11:00:00+05:30",
+      "timezone": "Asia/Kolkata",
+      "visibility": "private",
+      "category": "Study"
+    }
+  ],
+  "deleteIds": []
+}

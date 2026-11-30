@@ -1,0 +1,10 @@
+node_modules/
+dist/
+functions/lib/
+.firebase/
+*-debug.log
+.env
+.env.*
+!.env.example
+.secret.local
+.firebaserc

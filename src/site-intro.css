@@ -109,22 +109,6 @@
   animation: site-intro-title 0.65s 2.32s cubic-bezier(0.2, 0.74, 0.23, 1) both;
 }
 
-.site-intro button.site-intro__skip {
-  position: absolute;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  min-height: 44px;
-  border: 0;
-  padding: 0.5rem 0.8rem;
-  background: transparent;
-  color: #624d79;
-  font-size: 0.875rem;
-  text-underline-offset: 0.2em;
-}
-
-.site-intro__skip:hover {
-  text-decoration: underline;
-}
-
 @keyframes site-intro-glow {
   from {
     opacity: 0;
@@ -212,9 +196,4 @@
   .site-intro[open] {
     display: none;
   }
-}
-
-.site-intro button.site-intro__skip:focus-visible {
-  outline: 2px solid #865ebd;
-  outline-offset: 1px;
 }

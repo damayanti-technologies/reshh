@@ -131,9 +131,6 @@ export function SiteIntro({
         </div>
         <p className="site-intro__title">{title}</p>
       </div>
-      <button type="button" className="site-intro__skip" onClick={dismiss}>
-        Skip intro
-      </button>
     </dialog>
   );
 }

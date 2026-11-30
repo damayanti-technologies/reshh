@@ -89,7 +89,10 @@ async function state(tx: Transaction) {
   ]);
   return {
     revision: Number(rev.get("value") || 0),
-    rules: settings.parse(r.exists ? r.data() : defaults),
+    rules: settings.parse({
+      ...(r.exists ? r.data() : defaults),
+      timezone: defaults.timezone,
+    }),
     profile: profile.parse(p.exists ? p.data() : initialProfile),
     events: e.docs.map((d) => event.parse(d.data())),
     bookings: b.docs.map((d) => d.data() as Booking),
@@ -165,7 +168,8 @@ export const portal = onCall(options, async (req) => {
         });
       };
       if (action === "calendar") {
-        const date = day.parse(d.date ?? dateOf(now, tz)),
+        const requested = day.parse(d.date ?? dateOf(now, tz)),
+          date = requested < dateOf(now, tz) ? dateOf(now, tz) : requested,
           count = z
             .number()
             .int()

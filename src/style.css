@@ -1,22 +1,22 @@
 @import "tailwindcss";
 :root {
-  --paper: #f6f7f3;
+  --paper: #f8f5ff;
   --card: #fff;
-  --ink: #1e322a;
-  --sub: #52665c;
-  --line: #d8e1d9;
-  --green: #176245;
-  --pale: #eaf3eb;
+  --ink: #271b40;
+  --sub: #655979;
+  --line: #ded5ed;
+  --green: #64429b;
+  --pale: #eee7fb;
   color-scheme: light;
 }
 html[data-theme="dark"] {
-  --paper: #141c19;
-  --card: #202b25;
-  --ink: #edf3ec;
-  --sub: #bbcabc;
-  --line: #43574a;
-  --green: #88d5ad;
-  --pale: #2b4236;
+  --paper: #171222;
+  --card: #221c31;
+  --ink: #f3edff;
+  --sub: #c7badb;
+  --line: #494054;
+  --green: #cdb2ff;
+  --pale: #382b4c;
   color-scheme: dark;
 }
 * {
@@ -141,14 +141,14 @@ aside section {
   margin-bottom: 20px;
 }
 .meeting {
-  background: #193e30;
+  background: #3d285d;
   color: white;
 }
 .meeting h2 {
   margin-top: 28px;
 }
 .meeting p {
-  color: #d7e5d9;
+  color: #eadcfb;
 }
 .primary {
   display: inline-block;
@@ -159,8 +159,8 @@ aside section {
   border-radius: 9px;
 }
 .meeting .primary {
-  background: #e1f3de;
-  color: #153629;
+  background: #edddff;
+  color: #30203f;
 }
 .clock,
 small,
@@ -324,5 +324,181 @@ pre {
   }
   .clock {
     font-size: 0.8rem;
+  }
+}
+
+.intro {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  margin: 28px 0;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: linear-gradient(
+    115deg,
+    var(--card),
+    var(--pale) 55%,
+    color-mix(in srgb, var(--pale) 74%, #ac81f0)
+  );
+}
+.intro::before,
+.intro::after,
+.meeting::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  width: 24rem;
+  height: 24rem;
+  right: -6rem;
+  top: -12rem;
+  border: 1px solid #996cd74a;
+  border-radius: 43% 57% 62% 38%;
+  box-shadow:
+    0 0 0 20px #976cd216,
+    0 0 0 42px #976cd216,
+    0 0 0 65px #976cd216;
+}
+.intro::after {
+  top: 65%;
+  right: 16%;
+  width: 12rem;
+  height: 12rem;
+}
+.timepiece {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.dial {
+  position: relative;
+  width: 86px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 5px solid var(--card);
+  background:
+    repeating-conic-gradient(
+      from -1deg,
+      var(--sub) 0 2deg,
+      transparent 2deg 30deg
+    ),
+    var(--pale);
+  box-shadow: 0 6px 20px #37215922;
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--pale);
+}
+.dial::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3px);
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.dial i {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  height: 24%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ink);
+  transform-origin: center bottom;
+}
+.dial i + i {
+  height: 35%;
+  width: 2px;
+  background: var(--green);
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  gap: 6px;
+}
+.clock svg {
+  display: none;
+}
+.meeting {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(145deg, #30203f, #594079);
+}
+.meeting::before {
+  right: -16rem;
+  top: -16rem;
+  border-color: #e0c2ff88;
+  transform: rotate(32deg);
+}
+.grid7 button.selected {
+  background: var(--green);
+  box-shadow: 0 3px 10px #64429b20;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro,
+  .layout > section,
+  aside {
+    animation: arrive 0.5s ease-out backwards;
+  }
+  aside {
+    animation-delay: 0.1s;
+  }
+  .intro::before {
+    animation: unfurl 4s ease-out both;
+  }
+  button,
+  .primary,
+  nav a {
+    transition:
+      transform 0.18s ease,
+      background-color 0.18s ease;
+  }
+  button:not(:disabled):hover,
+  .primary:hover {
+    transform: translateY(-2px);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes unfurl {
+    from {
+      transform: rotate(-16deg) scale(0.94);
+    }
+  }
+}
+@media (max-width: 740px) {
+  .intro {
+    flex-direction: row;
+    align-items: center;
+    margin: 18px 0;
+  }
+  .intro h1 {
+    font-size: clamp(2rem, 8vw, 3.5rem);
+  }
+  .dial {
+    width: 54px;
+  }
+  .clock {
+    font-size: 0.75rem;
+  }
+  .timepiece {
+    flex-shrink: 0;
   }
 }

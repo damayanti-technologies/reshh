@@ -242,7 +242,6 @@ export function Admin() {
                   "title",
                   "start",
                   "end",
-                  "timezone",
                   "category",
                   "description",
                   "location",
@@ -251,13 +250,9 @@ export function Admin() {
                   <label key={k}>
                     {k}
                     <input
-                      required={[
-                        "title",
-                        "start",
-                        "end",
-                        "timezone",
-                        "category",
-                      ].includes(k)}
+                      required={["title", "start", "end", "category"].includes(
+                        k,
+                      )}
                       value={draft[k]}
                       onChange={(e) => edit({ ...draft, [k]: e.target.value })}
                     />

@@ -78,7 +78,7 @@ export function publicEvent(e: Event, i: Interval) {
 }
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const settings = z.object({
-  timezone: zone,
+  timezone: z.literal("Asia/Kolkata"),
   hours: z
     .array(
       z

@@ -18,7 +18,6 @@ import {
   Sun,
   MapPin,
   CalendarPlus,
-  Globe2,
 } from "lucide-react";
 import { call, ready, ics } from "./api";
 import { Admin } from "./owner";
@@ -32,32 +31,52 @@ function App() {
     [error, err] = useState(""),
     [refresh, reload] = useState(0),
     [duration, setDuration] = useState(0),
-    [local, localize] = useState(false),
     [slot, select] = useState(0),
     [receipt, confirm] = useState(""),
     [sending, send] = useState(false),
     [submitError, setSubmitError] = useState("");
-  const tz = data?.timezone || "Asia/Kolkata",
+  const tz = "Asia/Kolkata",
     today = DateTime.fromMillis(now, { zone: tz }),
     day = DateTime.fromISO(q.get("date") || today.toISODate()!, { zone: tz }),
-    date = day.isValid ? day : today,
+    date =
+      day.isValid && day >= today.startOf("day")
+        ? day.startOf("day")
+        : today.startOf("day"),
     view = path === "/calendar" ? q.get("view") || "month" : "day",
     start =
       view === "month"
-        ? date.startOf("month").startOf("week")
+        ? date.startOf("month")
         : view === "week"
           ? date.startOf("week")
           : date.startOf("day"),
-    days = view === "month" ? 42 : view === "week" ? 7 : 1;
+    firstDay = DateTime.max(start, today.startOf("day")),
+    endDay =
+      view === "month"
+        ? date.endOf("month").startOf("day")
+        : view === "week"
+          ? date.endOf("week").startOf("day")
+          : date,
+    days = Math.round(endDay.diff(firstDay, "days").days) + 1;
   const value = date.toISODate()!,
-    first = start.toISODate()!,
+    first = firstDay.toISODate()!,
     clock = (n: number) =>
       DateTime.fromMillis(n, {
-        zone: local ? Intl.DateTimeFormat().resolvedOptions().timeZone : tz,
+        zone: tz,
       }).toFormat("HH:mm");
   useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 30000);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setTimeout>;
+    function sync() {
+      clearTimeout(timer);
+      const ms = Date.now();
+      tick(ms);
+      timer = setTimeout(sync, 60000 - (ms % 60000));
+    }
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -83,7 +102,8 @@ function App() {
   useEffect(() => {
     select(0);
   }, [first, value, duration, path]);
-  const change = (d: string, v = view) => setQ({ date: d, view: v });
+  const change = (d: string, v = view) =>
+    setQ({ date: d < today.toISODate()! ? today.toISODate()! : d, view: v });
   const selected = data?.days.find((x: any) => x.date === value),
     profile = data?.profile,
     items = selected
@@ -198,10 +218,25 @@ function App() {
                       : "Daily schedule"}
               </h1>
             </div>
-            <span className="clock">
-              <Clock3 size={17} />
-              {today.toFormat("HH:mm")} · {tz}
-            </span>
+            <div className="timepiece">
+              <div className="dial" aria-hidden="true">
+                <i
+                  style={{
+                    transform:
+                      "rotate(" +
+                      ((today.hour % 12) * 30 + today.minute / 2) +
+                      "deg)",
+                  }}
+                />
+                <i
+                  style={{ transform: "rotate(" + today.minute * 6 + "deg)" }}
+                />
+              </div>
+              <span className="clock">
+                <Clock3 size={17} />
+                {today.toFormat("HH:mm")} IST
+              </span>
+            </div>
           </div>
           {path === "/about" ? (
             <section>
@@ -249,7 +284,11 @@ function App() {
                 <div className="row">
                   <h2>{date.toFormat("LLLL yyyy")}</h2>
                   <div className="group">
-                    <button aria-label="Previous" onClick={() => nav(-1)}>
+                    <button
+                      disabled={start <= today.startOf("day")}
+                      aria-label="Previous"
+                      onClick={() => nav(-1)}
+                    >
                       <ChevronLeft />
                     </button>
                     <button onClick={() => change(today.toISODate()!)}>
@@ -274,15 +313,22 @@ function App() {
                   </div>
                 )}
                 <div className="grid7">
-                  {Array.from({ length: view === "month" ? 42 : 7 }, (_, i) => {
-                    const t = (
-                        view === "month" ? start : date.startOf("week")
-                      ).plus({ days: i }),
+                  {Array.from({ length: view === "day" ? 7 : days }, (_, i) => {
+                    const t = (view === "day" ? date : firstDay).plus({
+                        days: i,
+                      }),
                       d = t.toISODate()!;
                     return (
                       <button
                         className={d === value ? "selected" : ""}
                         key={d}
+                        aria-label={t.toFormat("cccc, d LLLL yyyy")}
+                        aria-pressed={d === value}
+                        style={
+                          view !== "day" && i === 0
+                            ? { gridColumnStart: t.weekday }
+                            : undefined
+                        }
                         onClick={() => change(d)}
                       >
                         <small>{t.toFormat("ccc")}</small>
@@ -300,6 +346,7 @@ function App() {
                   <input
                     aria-label="Choose date"
                     type="date"
+                    min={today.toISODate()!}
                     value={value}
                     onChange={(e) => e.target.value && change(e.target.value)}
                   />
@@ -466,22 +513,7 @@ function App() {
                   </Link>
                 </section>
                 <section>
-                  <h3>
-                    <Globe2 size={18} /> Time display
-                  </h3>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={local}
-                      onChange={(e) => localize(e.target.checked)}
-                    />{" "}
-                    Use my local timezone
-                  </label>
-                  <small>
-                    {local
-                      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-                      : tz}
-                  </small>
+                  <h3>Availability calendar</h3>
                   {selected && selected.date === today.toISODate() && (
                     <p>
                       {selected.free.some(

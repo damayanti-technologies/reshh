@@ -14,12 +14,12 @@ export const pages = {
   "/meet": {
     title: "Request a Meeting | " + siteName,
     description:
-      "Check whether meeting requests are open and find available appointment times with Reshwanth.",
+      "Choose a preferred date and time and send your meeting request to Reshwanth on WhatsApp.",
   },
   "/about": {
     title: "About | " + siteName,
     description:
-      "Learn about Reshwanth and explore the personal schedule and meeting portal.",
+      "Select a date in the monthly calendar, view its schedule and learn how to request a meeting on WhatsApp.",
   },
   "/admin": {
     title: "Owner Sign-in | " + siteName,

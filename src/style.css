@@ -502,3 +502,8 @@ input:focus-visible {
     flex-shrink: 0;
   }
 }
+
+.about-guide { margin-bottom: 24px; }
+.about-guide p {max-width: 76ch;}
+.about-guide a {text-decoration: underline; text-underline-offset: 3px;}
+form details {margin: 12px 0;}

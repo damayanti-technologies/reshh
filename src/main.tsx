@@ -48,19 +48,19 @@ function App() {
         ? "month"
         : path === "/calendar"
           ? q.get("view") || "month"
-          : "day",
+          : "week",
     start =
       view === "month"
         ? date.startOf("month")
         : view === "week"
-          ? date.startOf("week")
+          ? date.minus({ days: date.weekday % 7 })
           : date.startOf("day"),
     firstDay = DateTime.max(start, today.startOf("day")),
     endDay =
       view === "month"
         ? date.endOf("month").startOf("day")
         : view === "week"
-          ? date.endOf("week").startOf("day")
+          ? start.plus({ days: 6 })
           : date,
     days = Math.round(endDay.diff(firstDay, "days").days) + 1;
   const value = date.toISODate()!,
@@ -127,18 +127,13 @@ function App() {
           })),
         ].sort((a, b) => a.start - b.start)
       : [];
-  const nav = (n: number) =>
-    change(
-      date
-        .plus(
-          view === "month"
-            ? { months: n }
-            : view === "week"
-              ? { weeks: n }
-              : { days: n },
-        )
-        .toISODate()!,
-    );
+  const nav = (n: number) => {
+    const next =
+      view === "week"
+        ? start.plus({ weeks: n })
+        : date.plus(view === "month" ? { months: n } : { days: n });
+    change(next.toISODate()!);
+  };
   useEffect(() => {
     const route = Object.hasOwn(pages, path) ? (path as Page) : "/";
     document.title = pages[route].title;
@@ -280,11 +275,23 @@ function App() {
           <div className="layout">
             <section>
               <div className="row">
-                <h2>{date.toFormat("LLLL yyyy")}</h2>
+                <h2>
+                  {view === "week"
+                    ? start.toLocaleString({
+                        day: "numeric",
+                        month: "short",
+                        ...(start.year !== endDay.year
+                          ? { year: "numeric" }
+                          : {}),
+                      }) +
+                      " – " +
+                      endDay.toFormat("d LLL yyyy")
+                    : date.toFormat("LLLL yyyy")}
+                </h2>
                 <div className="group">
                   <button
                     disabled={start <= today.startOf("day")}
-                    aria-label="Previous"
+                    aria-label={"Previous " + view}
                     onClick={() => nav(-1)}
                   >
                     <ChevronLeft />
@@ -292,7 +299,7 @@ function App() {
                   <button onClick={() => change(today.toISODate()!)}>
                     Today
                   </button>
-                  <button aria-label="Next" onClick={() => nav(1)}>
+                  <button aria-label={"Next " + view} onClick={() => nav(1)}>
                     <ChevronRight />
                   </button>
                 </div>
@@ -311,8 +318,8 @@ function App() {
                 </div>
               )}
               <div className="grid7">
-                {Array.from({ length: view === "day" ? 7 : days }, (_, i) => {
-                  const t = (view === "day" ? date : firstDay).plus({
+                {Array.from({ length: view === "week" ? 7 : days }, (_, i) => {
+                  const t = (view === "week" ? start : firstDay).plus({
                       days: i,
                     }),
                     d = t.toISODate()!;
@@ -320,11 +327,12 @@ function App() {
                     <button
                       className={d === value ? "selected" : ""}
                       key={d}
+                      disabled={t < today.startOf("day")}
                       aria-label={t.toFormat("cccc, d LLLL yyyy")}
                       aria-pressed={d === value}
                       style={
-                        view !== "day" && i === 0
-                          ? { gridColumnStart: t.weekday }
+                        view === "month" && i === 0
+                          ? { gridColumnStart: (t.weekday % 7) + 1 }
                           : undefined
                       }
                       onClick={() => change(d)}

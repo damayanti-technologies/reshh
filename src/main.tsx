@@ -2,6 +2,7 @@ import { publishedDay } from "./publishedDay";
 import { WhatsAppForm, MeetingDetails, whatsappRequest } from "./meeting";
 import { canonical, metadata, pages, siteName, type Page } from "./seo";
 import { SiteIntro, type IntroMode } from "./SiteIntro";
+import fallbackIntroLogo from "./assets/schedule-logo-fallback.svg?url&no-inline";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -24,8 +25,8 @@ import {
 import { call, ready, ics } from "./api";
 import { Admin } from "./owner";
 import "./style.css";
-const [introLogo] = Object.values(
-  import.meta.glob<string>("./assets/schedule-logo.{png,webp,jpg,jpeg}", {
+const [customIntroLogo] = Object.values(
+  import.meta.glob<string>("./assets/schedule-logo.{png,webp,jpg,jpeg,svg}", {
     eager: true,
     query: "?url&no-inline",
     import: "default",
@@ -181,14 +182,12 @@ function App() {
   ) : null;
   return (
     <>
-      {introLogo && (
-        <SiteIntro
-          logoUrl={introLogo}
-          title={siteName}
-          eligible={path === "/" && q.size === 0}
-          mode={introMode}
-        />
-      )}
+      <SiteIntro
+        logoUrl={customIntroLogo ?? fallbackIntroLogo}
+        title={siteName}
+        eligible={path === "/" && q.size === 0}
+        mode={introMode}
+      />
       <header>
         <Link className="brand" to="/">
           <b>R</b>

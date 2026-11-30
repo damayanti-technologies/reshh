@@ -15,7 +15,7 @@ A personal timetable, calendar, meeting-request portal and editable public profi
 
 ## Homepage intro
 
-Place the original logo at `src/assets/schedule-logo.png` or use the same basename with a WebP or JPEG extension. Set `VITE_SITE_INTRO` before building. The default `session` plays once per tab session. Use `off` to disable the intro or `always` to play on every direct homepage load. Reduced-motion preferences and direct links to calendar dates bypass the intro.
+The intro uses the temporary R calendar-clock mark at `src/assets/schedule-logo-fallback.svg`. Add the original artwork as `src/assets/schedule-logo.png` or use the same basename with a WebP, JPEG, or SVG extension to use it automatically. Set `VITE_SITE_INTRO` before building. The default `session` plays once per tab session. Use `off` to disable the intro or `always` to play on every direct homepage load. Reduced-motion preferences and direct links to calendar dates bypass the intro.
 
 ## Firebase and deployment
 

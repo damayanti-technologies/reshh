@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
+  HashRouter,
   NavLink,
   Link,
   useLocation,
@@ -111,10 +112,9 @@ function App() {
     <div className="notice">
       <CalendarDays size={24} />
       <div>
-        <strong>Schedule connection pending</strong>
+        <strong>{path === "/meet" ? "Meeting requests are closed" : "No schedule published"}</strong>
         <p>
-          The owner can connect Firebase to publish availability and open
-          meeting requests.
+          {path === "/meet" ? "Check back here when Reshwanth opens appointments." : "You can browse dates. Availability will appear here once the timetable is published."}
         </p>
       </div>
     </div>
@@ -176,7 +176,7 @@ function App() {
           </div>
           {path === "/about" ? (
             <section>
-              {setup}
+              {ready ? setup : <><h2>Personal timetable</h2><p>Browse Reshwanth’s schedule by day, week or month.</p><Link to="/calendar">Explore the calendar</Link></>}
               {profile && (
                 <>
                   {profile.photo && (
@@ -464,10 +464,11 @@ function App() {
     </>
   );
 }
+const Router = import.meta.env.MODE === "pages" ? HashRouter : BrowserRouter;
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <Router>
       <App />
-    </BrowserRouter>
+    </Router>
   </React.StrictMode>,
 );

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   onAuthStateChanged,
@@ -192,7 +193,7 @@ export function Admin() {
             <div className="group">
               <button onClick={() => edit(blank())}>Add event</button>
               <button onClick={() => edit(blank(true))}>Block time</button>
-              <a href="/calendar">Calendar</a>
+              <Link to="/calendar">Calendar</Link>
             </div>
             {tab === "Overview" && (
               <p>
